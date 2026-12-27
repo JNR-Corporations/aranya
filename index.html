@@ -280,7 +280,22 @@ main{padding:35px 0 82px}
 img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;}
 .photo-card,.photo-media,.viewer-image-frame{-webkit-touch-callout:none;}
 
-  </style>
+  
+/* Performance and image-viewer repair layer */
+.gallery{grid-auto-rows:auto!important;align-items:start}
+.gallery .photo-card{grid-row:auto!important;content-visibility:auto;contain-intrinsic-size:320px 360px}
+.gallery .photo-media img{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
+.photo-card{transform:translateZ(0);transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+@media(hover:hover) and (pointer:fine){.photo-card:hover{transform:translateY(-5px);box-shadow:0 20px 48px rgba(66,45,67,.13)}.photo-card:hover .photo-media img{transform:scale(1.025)!important}}
+.viewer-image-frame{overflow:hidden;touch-action:none}
+.viewer-image-frame img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:translate3d(0,0,0) scale(1);transform-origin:center center;will-change:transform;user-select:none;-webkit-user-drag:none;touch-action:none}
+.viewer-zoom-controls{position:absolute;z-index:5;right:14px;bottom:14px;display:flex;gap:7px;padding:6px;border:1px solid rgba(255,255,255,.3);border-radius:14px;background:rgba(28,24,34,.55);backdrop-filter:blur(10px)}
+.viewer-zoom-controls button{min-width:36px;height:34px;padding:0 9px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font:700 16px var(--ui);cursor:pointer}
+.viewer-zoom-controls button:active{transform:scale(.94)}
+@media(max-width:680px){.viewer-stage{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px;padding:8px 0}.viewer-image-frame{height:min(72dvh,760px);padding:5px;border-radius:15px}.viewer-image-halo{filter:blur(18px);animation:none}.viewer-figure{gap:8px}.viewer-zoom-controls{right:8px;bottom:8px;gap:4px;padding:4px}.viewer-zoom-controls button{min-width:32px;height:31px;font-size:14px}.photo-card{transition:opacity .2s ease}}
+@media(prefers-reduced-motion:reduce){.photo-card,.viewer-image-frame img,.viewer-image-halo{animation:none!important;transition:none!important}}
+.photo-retry{margin:10px auto 0;padding:7px 12px;border:1px solid #e8dce9;border-radius:999px;background:#fff;color:#765b80;font:700 .7rem var(--ui);cursor:pointer}
+</style>
 </head>
 <body>
 <div class="scroll-progress" aria-hidden="true"><span id="scrollProgress"></span></div>
@@ -360,7 +375,7 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;}
   <button class="lightbox-close" id="lightboxClose" aria-label="Close image viewer"><span aria-hidden="true">×</span></button>
   <div class="viewer-stage">
     <button class="lightbox-prev" id="lightboxPrev" aria-label="Previous image"><span aria-hidden="true">‹</span></button>
-    <figure class="viewer-figure"><div class="viewer-image-frame"><div class="viewer-image-halo" aria-hidden="true"></div><img id="lightboxImage" alt=""><div class="viewer-loading" id="viewerLoading" aria-live="polite">✨ Opening this little memory…</div></div><figcaption id="lightboxCaption"></figcaption></figure>
+    <figure class="viewer-figure"><div class="viewer-image-frame"><div class="viewer-image-halo" aria-hidden="true"></div><img id="lightboxImage" alt=""><div class="viewer-zoom-controls" aria-label="Image zoom controls"><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="reset" aria-label="Fit image">Fit</button><button type="button" data-zoom="in" aria-label="Zoom in">+</button></div><div class="viewer-loading" id="viewerLoading" aria-live="polite">✨ Opening this little memory…</div></div><figcaption id="lightboxCaption"></figcaption></figure>
     <button class="lightbox-next" id="lightboxNext" aria-label="Next image"><span aria-hidden="true">›</span></button>
   </div>
   <div class="viewer-bottom"><span>← → <b>Explore memories</b></span><span><kbd>ESC</kbd> to close</span></div>
@@ -430,76 +445,113 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;}
     const node = document.getElementById(id);
     if (node) node.textContent = cleanText(value) || fallback;
   }
+  const imageResolveInFlight = new Map();
+  let storageResolveActive = 0;
+  const storageResolveWaiters = [];
+  async function withStorageSlot(task) {
+    if (storageResolveActive >= 6) await new Promise(resolve => storageResolveWaiters.push(resolve));
+    storageResolveActive++;
+    try { return await task(); }
+    finally { storageResolveActive--; storageResolveWaiters.shift()?.(); }
+  }
   function getImageCandidates(item) {
-    const found = [];
-    const seen = new Set();
-    const add = value => {
-      if (typeof value !== 'string') return;
-      const source = value.trim();
-      if (!source || seen.has(source)) return;
-      seen.add(source); found.push(source);
+    const found=[], seen=new Set();
+    const preferred=/^(original|full|image|photo|download|file|media|thumbnail|preview|cover|poster|banner|avatar|src|url|path|storage|firebase|gs)/i;
+    const add=value=>{
+      if(typeof value!=='string')return;
+      const source=value.trim();
+      if(!source||source.length>8192||seen.has(source))return;
+      const valid=/^(https?:\/\/|\/\/|gs:\/\/|data:image\/|\/)/i.test(source) ||
+        /^[\w./%()@-]+\.(?:jpe?g|png|webp|gif|avif)(?:[?#].*)?$/i.test(source) ||
+        (/^[\w./%()@-]+$/.test(source)&&source.includes('/'));
+      if(valid){seen.add(source);found.push(source);}
     };
-    const walk = (value,depth=0) => {
-      if (typeof value === 'string') { add(value); return; }
-      if (!value || typeof value !== 'object' || depth > 2) return;
-      if (Array.isArray(value)) { value.forEach(child=>walk(child,depth+1)); return; }
-      for (const key of imageKeys) if (Object.prototype.hasOwnProperty.call(value,key)) walk(value[key],depth+1);
+    const walk=(value,depth=0)=>{
+      if(typeof value==='string'){add(value);return;}
+      if(!value||typeof value!=='object'||depth>4)return;
+      if(Array.isArray(value)){value.forEach(v=>walk(v,depth+1));return;}
+      const entries=Object.entries(value).sort(([a],[b])=>(preferred.test(a)?-1:0)-(preferred.test(b)?-1:0));
+      for(const [key,child] of entries){
+        if(preferred.test(key)||/^(url|src|path|fullPath|bucket)$/i.test(key))walk(child,depth+1);
+      }
     };
-    if (item && typeof item === 'object') {
-      for (const key of imageKeys) if (Object.prototype.hasOwnProperty.call(item,key)) walk(item[key],0);
-    }
+    if(item&&typeof item==='object')walk(item);
     return found;
   }
   async function resolveImageCandidate(source) {
-    const direct = safeHttpUrl(source);
-    if (direct) return direct;
-    if (/^data:image\//i.test(source)) return source;
-    if (!storage) return '';
-    if (resolvedUrlCache.has(source)) return resolvedUrlCache.get(source);
-    const pending = (async()=>{
-      try {
-        // Firebase Storage accepts both gs:// references and bucket-relative paths.
-        const storageReference = storageRef(storage,source.replace(/^\/+/,''));
-        return await getDownloadURL(storageReference);
-      } catch (error) {
-        console.warn('Unable to resolve image source:',source,error?.code || error?.message || error);
+    const direct=safeHttpUrl(source);
+    if(direct)return direct;
+    if(/^data:image\//i.test(source))return source;
+    if(!storage)return '';
+    if(resolvedUrlCache.has(source))return resolvedUrlCache.get(source);
+    if(imageResolveInFlight.has(source))return imageResolveInFlight.get(source);
+    const pending=withStorageSlot(async()=>{
+      try{
+        let refValue=source;
+        if(/^gs:\/\//i.test(source))refValue=source;
+        else refValue=source.replace(/^\/+/,'');
+        return await getDownloadURL(storageRef(storage,refValue));
+      }catch(error){
+        console.warn('[photo-resolver] Failed source:',source,error?.code||error?.message||error);
         return '';
       }
-    })();
-    resolvedUrlCache.set(source,pending);
-    return pending;
+    });
+    imageResolveInFlight.set(source,pending);
+    const result=await pending;
+    imageResolveInFlight.delete(source);
+    if(result)resolvedUrlCache.set(source,result);
+    return result;
   }
   async function resolveItemImages(item) {
-    const candidates = getImageCandidates(item);
-    if (!candidates.length) return [];
-    const resolved = await Promise.all(candidates.map(resolveImageCandidate));
-    return [...new Set(resolved.filter(Boolean))];
+    const candidates=getImageCandidates(item),resolved=[];
+    // Resolve sequentially to preserve source priority and avoid a burst of Storage calls.
+    for(const candidate of candidates){
+      const url=await resolveImageCandidate(candidate);
+      if(url&&!resolved.includes(url))resolved.push(url);
+    }
+    return resolved;
   }
   function markImageFailure(card) {
-    if (!card) return;
-    card.classList.remove('image-ready');
-    card.classList.add('image-error');
+    if(!card)return;
+    card.classList.remove('image-ready');card.classList.add('image-error');
     scheduleMasonry();
   }
-  async function attachImage(img,item,card) {
-    const urls = await resolveItemImages(item);
-    if (!img.isConnected) return;
-    let index = -1;
-    const tryNext = () => {
-      index += 1;
-      if (index >= urls.length) { markImageFailure(card); return; }
-      img.src = urls[index];
+  const imageLoadObserver = 'IntersectionObserver' in window
+    ? new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+          if(entry.isIntersecting){
+            const img=entry.target;imageLoadObserver.unobserve(img);
+            img.__loadPhoto?.();
+          }
+        });
+      },{rootMargin:'700px 0px',threshold:0.01})
+    : null;
+  function attachImage(img,item,card) {
+    let started=false,index=0,finished=false,urls=[];
+    const tryNext=()=>{
+      if(!img.isConnected||finished)return;
+      if(index>=urls.length){finished=true;markImageFailure(card);return;}
+      img.src=urls[index++];
     };
+    const start=async()=>{
+      if(started)return;started=true;
+      urls=await resolveItemImages(item);
+      if(!img.isConnected)return;
+      if(!urls.length){markImageFailure(card);return;}
+      tryNext();
+    };
+    img.__loadPhoto=start;
     img.addEventListener('load',async()=>{
-      try { if (img.decode) await img.decode(); } catch (_) { /* loaded image may still be displayable */ }
-      if (!img.isConnected) return;
-      card.classList.remove('image-error');
-      card.classList.add('image-ready');
+      try{if(img.decode)await img.decode();}catch(_){}
+      if(!img.isConnected)return;
+      finished=true;card.classList.remove('image-error');card.classList.add('image-ready');
       scheduleMasonry();
     });
     img.addEventListener('error',tryNext);
-    if (!urls.length) { markImageFailure(card); return; }
-    tryNext();
+    card.querySelector('.photo-retry')?.addEventListener('click',event=>{
+      event.stopPropagation();finished=false;index=0;card.classList.remove('image-error');if(urls.length)tryNext();else{started=false;start();}
+    });
+    if(imageLoadObserver)imageLoadObserver.observe(img);else start();
   }
 
   function applySettings(data={}) {
@@ -598,7 +650,7 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;}
     const hasMeta=Boolean(meta.title||meta.description||meta.category);
     const caption=hasMeta?`<div class="photo-caption"><div class="photo-caption-copy">${meta.title?`<strong>${escapeHTML(meta.title)}</strong>`:''}${meta.description?`<p>${escapeHTML(meta.description)}</p>`:''}</div>${meta.category?`<span class="photo-category">${escapeHTML(meta.category)}</span>`:''}<span class="photo-open-icon" aria-hidden="true">↗</span></div>`:'';
     return `<article class="photo-card reveal" tabindex="0" role="button" aria-label="Open ${escapeHTML(meta.title||'photo')}" data-photo-id="${escapeHTML(photo.id)}" data-photo-index="${index}" style="--reveal-delay:${Math.min(index%12,8)*45}ms">
-      <div class="photo-media"><div class="photo-shimmer"></div><img alt="${escapeHTML(alt)}" loading="lazy" decoding="async"><span class="photo-view-hint" aria-hidden="true">✦ Open memory</span><div class="photo-fallback">Image unavailable<br><small>This image could not be retrieved.</small></div></div>${caption}
+      <div class="photo-media"><div class="photo-shimmer"></div><img alt="${escapeHTML(alt)}" loading="lazy" decoding="async"><span class="photo-view-hint" aria-hidden="true">✦ Open memory</span><div class="photo-fallback">Image unavailable<br><small>This image could not be retrieved.</small><button class="photo-retry" type="button">Try again</button></div></div>${caption}
     </article>`;
   }
   function renderPhotos() {
@@ -667,20 +719,9 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;}
     });
   }
   function scheduleMasonry() {
-    if(masonryFrame)cancelAnimationFrame(masonryFrame);
-    masonryFrame=requestAnimationFrame(()=>{
-      masonryFrame=0;
-      const grid=$('#galleryGrid');
-      if(!grid)return;
-      const styles=getComputedStyle(grid);
-      const rowHeight=parseFloat(styles.gridAutoRows)||8;
-      const rowGap=parseFloat(styles.rowGap)||0;
-      grid.querySelectorAll('.photo-card').forEach(card=>{
-        const height=card.getBoundingClientRect().height;
-        const span=Math.max(1,Math.ceil((height+rowGap)/(rowHeight+rowGap)));
-        card.style.gridRowEnd=`span ${span}`;
-      });
-    });
+    // Natural-height CSS grid avoids measuring every card on each image load.
+    const grid=$('#galleryGrid');
+    if(grid)grid.classList.add('gallery-layout-stable');
   }
   async function loadNextPage({automatic=false}={}) {
     if(!db||!lastPhotoDoc||!canLoadMore||loadingMore)return;
@@ -770,21 +811,48 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;}
     const safe=url.replace(/"/g,'%22').replace(/[\n\r]/g,'');
     $('#lightbox').style.setProperty('--viewer-image',`url("${safe}")`);
   }
+  let viewerScale=1,viewerX=0,viewerY=0,viewerPointers=new Map(),viewerGesture=null,lastTap=0;
+  const viewerImage=()=>$('#lightboxImage');
+  function applyViewerTransform(animate=false){
+    const image=viewerImage();
+    const frame=$('.viewer-image-frame');
+    const maxX=Math.max(0,(image.offsetWidth*viewerScale-frame.clientWidth)/2);
+    const maxY=Math.max(0,(image.offsetHeight*viewerScale-frame.clientHeight)/2);
+    viewerX=Math.max(-maxX,Math.min(maxX,viewerX));viewerY=Math.max(-maxY,Math.min(maxY,viewerY));
+    image.style.transition=animate?'transform .22s cubic-bezier(.2,.7,.2,1),opacity .35s ease':'opacity .35s ease';
+    image.style.transform=`translate3d(${viewerX}px,${viewerY}px,0) scale(${viewerScale})`;
+    image.style.transformOrigin='center center';
+  }
+  function resetViewerZoom(animate=false){viewerScale=1;viewerX=0;viewerY=0;applyViewerTransform(animate);}
+  function zoomViewer(next,x,y){
+    const image=viewerImage(),frame=$('.viewer-image-frame');
+    const rect=frame.getBoundingClientRect(),cx=x??rect.left+rect.width/2,cy=y??rect.top+rect.height/2;
+    const old=viewerScale;next=Math.max(1,Math.min(5,next));
+    const px=cx-(rect.left+rect.width/2),py=cy-(rect.top+rect.height/2),ratio=next/old;
+    viewerX=px-(px-viewerX)*ratio;viewerY=py-(py-viewerY)*ratio;viewerScale=next;
+    if(next===1){viewerX=0;viewerY=0;}
+    applyViewerTransform(true);
+  }
   function openLightbox(id){
     const index=visiblePhotos.findIndex(photo=>photo.id===id);if(index<0)return;
-    lightboxIndex=index;
-    const viewer=$('#lightbox');viewer.style.setProperty('--photo-glow-a','rgb(244 170 178 / .62)');viewer.style.setProperty('--photo-glow-b','rgb(164 146 226 / .56)');viewer.style.setProperty('--photo-glow-c','rgb(138 199 189 / .34)');
+    lightboxIndex=index;resetViewerZoom();
+    const viewer=$('#lightbox');
+    viewer.style.setProperty('--photo-glow-a','rgb(244 170 178 / .62)');
+    viewer.style.setProperty('--photo-glow-b','rgb(164 146 226 / .56)');
+    viewer.style.setProperty('--photo-glow-c','rgb(138 199 189 / .34)');
     viewer.classList.add('open');document.body.classList.add('modal-open');updateLightbox();$('#lightboxClose').focus();
   }
   async function updateLightbox(){
     const photo=visiblePhotos[lightboxIndex];if(!photo)return;
-    const image=$('#lightboxImage'),caption=$('#lightboxCaption'),meta=photoMetadata(photo),loading=$('#viewerLoading'),viewer=$('#lightbox');
+    const requestId=photo.id,image=viewerImage(),caption=$('#lightboxCaption'),meta=photoMetadata(photo),loading=$('#viewerLoading'),viewer=$('#lightbox');
+    resetViewerZoom();
     viewer.classList.remove('viewer-loaded');loading.textContent='✨ Opening this little memory…';loading.hidden=false;
-    image.onload=null;image.onerror=null;image.removeAttribute('src');image.alt=firstValue(meta.title,meta.description,meta.category,'Portfolio photograph');
+    image.onload=null;image.onerror=null;image.removeAttribute('src');
+    image.alt=firstValue(meta.title,meta.description,meta.category,'Portfolio photograph');
     caption.textContent=[meta.title,meta.description,meta.category].filter(Boolean).join('  ·  ');
     $('#lightboxCounter').textContent=`${String(lightboxIndex+1).padStart(2,'0')} / ${String(visiblePhotos.length).padStart(2,'0')}`;
     const urls=await resolveItemImages(photo);
-    if(visiblePhotos[lightboxIndex]?.id!==photo.id)return;
+    if(visiblePhotos[lightboxIndex]?.id!==requestId)return;
     if(!urls.length){loading.textContent='This memory could not be loaded right now.';return;}
     let index=0;
     const tryNext=()=>{
@@ -792,31 +860,78 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;}
       const url=urls[index++];setViewerBackdrop(url);image.src=url;
     };
     image.onload=()=>{
-      if(visiblePhotos[lightboxIndex]?.id!==photo.id)return;
-      viewer.classList.add('viewer-loaded');loading.hidden=true;sampleViewerPalette(image.currentSrc||image.src);
+      if(visiblePhotos[lightboxIndex]?.id!==requestId)return;
+      viewer.classList.add('viewer-loaded');loading.hidden=true;
+      applyViewerTransform();sampleViewerPalette(image.currentSrc||image.src);
     };
-    image.onerror=tryNext;
-    tryNext();
+    image.onerror=tryNext;tryNext();
   }
   function closeLightbox(){
-    const viewer=$('#lightbox');viewer.classList.remove('open','viewer-loaded');document.body.classList.remove('modal-open');
-    $('#lightboxImage').removeAttribute('src');$('#lightbox').style.removeProperty('--viewer-image');
+    const viewer=$('#lightbox');viewer.classList.remove('open','viewer-loaded');
+    document.body.classList.remove('modal-open');viewerImage().removeAttribute('src');
+    viewerImage().style.transform='';viewerImage().style.transition='';
+    resetViewerZoom();
   }
-  function moveLightbox(step){if(!visiblePhotos.length)return;lightboxIndex=(lightboxIndex+step+visiblePhotos.length)%visiblePhotos.length;updateLightbox();}
-  let viewerTouchStart=null;
-  $('.viewer-stage').addEventListener('touchstart',event=>{
-    if(event.touches.length!==1)return;const touch=event.touches[0];viewerTouchStart={x:touch.clientX,y:touch.clientY};
-  },{passive:true});
-  $('.viewer-stage').addEventListener('touchend',event=>{
-    if(!viewerTouchStart||!event.changedTouches.length)return;const touch=event.changedTouches[0];
-    const dx=touch.clientX-viewerTouchStart.x,dy=touch.clientY-viewerTouchStart.y;viewerTouchStart=null;
-    if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.2)moveLightbox(dx<0?1:-1);
-  },{passive:true});
-  $('#lightboxClose').addEventListener('click',closeLightbox);
+  function moveLightbox(step){
+    if(!visiblePhotos.length||viewerScale>1.01)return;
+    lightboxIndex=(lightboxIndex+step+visiblePhotos.length)%visiblePhotos.length;updateLightbox();
+  }
+  const viewerFrame=$('.viewer-image-frame');
+  viewerFrame.addEventListener('pointerdown',event=>{
+    if(event.target.closest('.viewer-zoom-controls'))return;
+    viewerFrame.setPointerCapture?.(event.pointerId);
+    viewerPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(viewerPointers.size===1){
+      const now=Date.now();
+      if(now-lastTap<280){zoomViewer(viewerScale>1.05?1:2.35,event.clientX,event.clientY);lastTap=0;return;}
+      lastTap=now;
+      viewerGesture={x:event.clientX,y:event.clientY,startX:viewerX,startY:viewerY,scale:viewerScale};
+    }else if(viewerPointers.size===2){
+      const pts=[...viewerPointers.values()];
+      viewerGesture={pinch:true,distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),scale:viewerScale};
+    }
+  });
+  viewerFrame.addEventListener('pointermove',event=>{
+    if(!viewerPointers.has(event.pointerId))return;
+    viewerPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(viewerPointers.size===2&&viewerGesture?.pinch){
+      const pts=[...viewerPointers.values()],distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      zoomViewer(viewerGesture.scale*distance/Math.max(1,viewerGesture.distance));
+    }else if(viewerPointers.size===1&&viewerGesture&&!viewerGesture.pinch){
+      const dx=event.clientX-viewerGesture.x,dy=event.clientY-viewerGesture.y;
+      if(viewerScale>1.01){viewerX=viewerGesture.startX+dx;viewerY=viewerGesture.startY+dy;applyViewerTransform();}
+      else if(Math.abs(dx)>10||Math.abs(dy)>10)viewerGesture.moved=true;
+    }
+  });
+  const endViewerPointer=event=>{
+    const start=viewerGesture;viewerPointers.delete(event.pointerId);
+    if(viewerPointers.size===0){
+      if(start&&!start.pinch&&viewerScale===1&&start.moved){
+        const dx=event.clientX-start.x,dy=event.clientY-start.y;
+        if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)moveLightbox(dx<0?1:-1);
+      }
+      viewerGesture=null;
+    }else if(viewerPointers.size===1){
+      const pt=[...viewerPointers.values()][0];viewerGesture={x:pt.x,y:pt.y,startX:viewerX,startY:viewerY,scale:viewerScale};
+    }
+  };
+  viewerFrame.addEventListener('pointerup',endViewerPointer);
+  viewerFrame.addEventListener('pointercancel',endViewerPointer);
+  viewerFrame.addEventListener('wheel',event=>{
+    if(!$('#lightbox').classList.contains('open'))return;
+    event.preventDefault();zoomViewer(viewerScale*(event.deltaY<0?1.16:.86),event.clientX,event.clientY);
+  },{passive:false});
+  $('.viewer-zoom-controls').addEventListener('click',event=>{
+    const action=event.target.closest('[data-zoom]')?.dataset.zoom;
+    if(action==='in')zoomViewer(viewerScale*1.35);
+    if(action==='out')zoomViewer(viewerScale/1.35);
+    if(action==='reset')zoomViewer(1);
+  });
+    $('#lightboxClose').addEventListener('click',closeLightbox);
   $('#lightboxPrev').addEventListener('click',()=>moveLightbox(-1));
   $('#lightboxNext').addEventListener('click',()=>moveLightbox(1));
   $('#lightbox').addEventListener('click',event=>{if(event.target===$('#lightbox'))closeLightbox();});
-  document.addEventListener('keydown',event=>{if(!$('#lightbox').classList.contains('open'))return;if(event.key==='Escape')closeLightbox();if(event.key==='ArrowLeft')moveLightbox(-1);if(event.key==='ArrowRight')moveLightbox(1);});
+  document.addEventListener('keydown',event=>{if(!$('#lightbox').classList.contains('open'))return;if(event.key==='Escape')closeLightbox();if(event.key==='ArrowLeft')moveLightbox(-1);if(event.key==='ArrowRight')moveLightbox(1);if(event.key==='+'||event.key==='=')zoomViewer(viewerScale*1.25);if(event.key==='-')zoomViewer(viewerScale/1.25);if(event.key==='0')zoomViewer(1);});
   $('#gallerySearch').addEventListener('input',event=>{photoSearch=event.target.value.trim().toLowerCase();renderPhotos();});
   $('#loadMore').addEventListener('click',()=>loadNextPage());
   $('#menuToggle').addEventListener('click',()=>{const nav=$('#navLinks'),open=nav.classList.toggle('open');$('#menuToggle').setAttribute('aria-expanded',String(open));$('#menuToggle').textContent=open?'×':'☰';});
