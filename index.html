@@ -72,6 +72,214 @@ main{padding:35px 0 82px}
 }
 @media(max-width:390px){.container{width:calc(100% - 22px)}.platform-account-grid{grid-template-columns:1fr}.social-card{min-height:130px}.about-panel{grid-template-columns:1fr}.about-art{display:none}.hero h1{font-size:2.55rem}.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.photo-caption{padding:9px}.photo-category{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.js .reveal{opacity:1;transform:none}}
+  
+/* ─────────────────────────────────────────────────────────────
+   ARANYA — VISUAL POLISH PASS
+   Richer first impression, lively motion and image-aware viewer.
+   ───────────────────────────────────────────────────────────── */
+:root{--photo-glow-a:rgb(244 170 178 / .62);--photo-glow-b:rgb(164 146 226 / .56);--photo-glow-c:rgb(138 199 189 / .34)}
+.title-sparkle{display:inline-block;font-family:var(--body);font-size:.65em;vertical-align:middle;filter:drop-shadow(0 5px 12px rgba(221,151,114,.28));animation:sparkleBob 3.8s ease-in-out infinite}
+@keyframes sparkleBob{0%,100%{transform:translateY(0) rotate(-8deg) scale(1)}50%{transform:translateY(-7px) rotate(12deg) scale(1.12)}}
+@keyframes tickerDrift{to{transform:translateX(-50%)}}
+@keyframes cardBreath{0%,100%{box-shadow:0 9px 28px rgba(48,38,67,.07)}50%{box-shadow:0 15px 38px rgba(130,103,167,.13)}}
+@keyframes viewerEnter{from{opacity:0;transform:translateY(18px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes viewerGlow{0%,100%{opacity:.68;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes loadingTwinkle{0%,100%{opacity:.55;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+.hero{min-height:500px;border-radius:42px;box-shadow:0 28px 78px rgba(92,69,95,.15),inset 0 1px 0 rgba(255,255,255,.92);background:linear-gradient(118deg,#ffe0d7 0%,#fff0cf 28%,#f2e5ff 66%,#dff2f3 100%);background-size:220% 220%;animation:heroGlow 17s ease-in-out infinite}
+.hero-copy{max-width:730px}.hero h1{text-wrap:balance;text-shadow:0 4px 22px rgba(119,82,100,.045)}
+.hero-visual:before{width:370px;height:370px;border-color:rgba(255,255,255,.9);box-shadow:0 0 0 24px rgba(255,255,255,.14),0 0 0 52px rgba(255,255,255,.08)}
+.portrait-frame{border-width:10px;border-radius:32px 32px 44px 32px;box-shadow:0 28px 65px rgba(76,52,70,.24),0 0 0 1px rgba(255,255,255,.65)}
+.hero-sticker{position:absolute;z-index:4;display:inline-flex;align-items:center;gap:7px;padding:11px 15px;border:1px solid rgba(255,255,255,.9);border-radius:16px;background:rgba(255,255,255,.78);backdrop-filter:blur(12px);color:#78647d;font:800 .69rem var(--ui);box-shadow:0 10px 28px rgba(82,60,87,.1);white-space:nowrap;pointer-events:none}
+.hero-sticker-one{right:5.5%;top:40px;transform:rotate(5deg);animation:floatSoft 6.8s ease-in-out infinite}
+.hero-sticker-two{left:47%;bottom:30px;transform:rotate(-5deg);animation:floatReverse 7.2s ease-in-out infinite}
+.joy-marquee{position:relative;overflow:hidden;margin:0 0 55px;padding:14px 0;border-block:1px solid rgba(218,205,222,.62);background:linear-gradient(90deg,rgba(255,255,255,.12),rgba(255,255,255,.58),rgba(255,255,255,.12));mask-image:linear-gradient(90deg,transparent,black 6%,black 94%,transparent)}
+.joy-marquee-track{display:flex;align-items:center;gap:26px;width:max-content;animation:tickerDrift 34s linear infinite;color:#89788d;font:850 .68rem var(--ui);letter-spacing:.105em;text-transform:uppercase}
+.joy-marquee-track span{white-space:nowrap}.joy-marquee-track i{font-style:normal;color:#dc9b8e;font-size:1rem}
+.joy-marquee:hover .joy-marquee-track{animation-play-state:paused}
+.quick-nav a{padding:13px 19px;border-radius:17px}.quick-nav a .q-icon{font-size:1.12rem;transition:transform .25s}.quick-nav a:hover .q-icon{transform:translateY(-3px) rotate(-8deg) scale(1.12)}
+.section-title{letter-spacing:-.055em}.gallery{column-gap:20px;row-gap:20px}.photo-card{border-radius:25px;border:1px solid rgba(255,255,255,.98);box-shadow:0 9px 28px rgba(48,38,67,.075);animation:cardBreath 7s ease-in-out infinite;animation-delay:calc(var(--reveal-delay,0ms) * -1)}
+.photo-card:nth-child(3n+2){animation-delay:-2.3s}.photo-card:nth-child(3n){animation-delay:-4.5s}
+.photo-card .photo-media{background:linear-gradient(135deg,#f8e4e7,#e9e4fa 52%,#e1f2ed)}.photo-card .photo-media img{transition:opacity .4s ease,filter .5s ease;filter:saturate(1.025)}.photo-card:hover .photo-media img{filter:saturate(1.1) contrast(1.025)}
+.photo-view-hint{position:absolute;z-index:2;left:12px;bottom:12px;padding:8px 11px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(37,29,44,.43);backdrop-filter:blur(10px);color:white;font:800 .57rem var(--ui);letter-spacing:.025em;opacity:0;transform:translateY(7px);transition:opacity .25s,transform .25s;pointer-events:none}
+.photo-card:hover .photo-view-hint,.photo-card:focus-visible .photo-view-hint{opacity:1;transform:translateY(0)}
+.featured-shell{box-shadow:0 22px 55px rgba(91,65,85,.12);transition:transform .35s,box-shadow .35s}.featured-shell:hover{transform:translateY(-5px);box-shadow:0 30px 70px rgba(91,65,85,.16)}
+.panel{box-shadow:0 14px 38px rgba(75,53,80,.075);transition:transform .32s,box-shadow .32s}.about-panel:hover,.social-panel:hover{box-shadow:0 22px 52px rgba(75,53,80,.105)}
+.social-platform-group{box-shadow:0 9px 24px rgba(74,52,78,.055)}.social-card{box-shadow:0 3px 12px rgba(50,35,48,.025)}
+.contact-box{box-shadow:0 22px 56px rgba(94,68,73,.11)}
+
+/* Image-aware cinematic lightbox. The blurred photo itself colours the outer canvas;
+   sampled dominant colours add a matching two-tone gradient when CORS allows it. */
+.lightbox{--photo-glow-a:rgb(244 170 178 / .62);--photo-glow-b:rgb(164 146 226 / .56);--photo-glow-c:rgb(138 199 189 / .34);display:none;position:fixed;inset:0;z-index:110;overflow:hidden;isolation:isolate;align-items:stretch;justify-content:space-between;flex-direction:column;padding:clamp(18px,2.2vw,32px);background:#18131f;backdrop-filter:none}
+.lightbox.open{display:flex;animation:none}
+.viewer-backdrop,.viewer-color-wash,.viewer-vignette{position:absolute;inset:-6%;pointer-events:none}
+.viewer-backdrop{z-index:-3;background-image:var(--viewer-image,linear-gradient(135deg,#59485e,#252032));background-position:center;background-size:cover;filter:blur(54px) saturate(1.45);opacity:.48;transform:scale(1.12);transition:opacity .65s ease,filter .65s ease,background-image .35s ease}
+.viewer-color-wash{z-index:-2;background:radial-gradient(ellipse at 14% 22%,var(--photo-glow-a),transparent 43%),radial-gradient(ellipse at 88% 76%,var(--photo-glow-b),transparent 46%),radial-gradient(ellipse at 52% 105%,var(--photo-glow-c),transparent 39%);opacity:.83;mix-blend-mode:screen;transition:background .7s ease,opacity .7s ease}
+.viewer-vignette{z-index:-1;inset:0;background:linear-gradient(180deg,rgba(17,13,23,.58),transparent 25%,transparent 75%,rgba(17,13,23,.64)),radial-gradient(ellipse at center,transparent 28%,rgba(15,11,20,.35) 100%)}
+.viewer-topline,.viewer-bottom{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:16px;color:rgba(255,255,255,.76);font:800 .64rem var(--ui);letter-spacing:.13em;text-transform:uppercase}
+.viewer-brand{display:inline-flex;align-items:center;gap:10px}.viewer-brand span{color:#ffe0a1;font-size:1.05rem;animation:sparkleBob 3s ease-in-out infinite}
+.viewer-counter{padding:9px 13px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(255,255,255,.09);backdrop-filter:blur(14px);font-variant-numeric:tabular-nums;letter-spacing:.12em}
+.viewer-stage{position:relative;z-index:2;display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:clamp(14px,3vw,48px);flex:1;min-height:0;padding:16px 0}
+.viewer-figure{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;width:100%;height:100%;max-width:1450px;max-height:100%;margin:0 auto;animation:viewerEnter .5s cubic-bezier(.2,.75,.25,1) both}
+.viewer-image-frame{position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:100%;height:min(76vh,900px);padding:clamp(8px,1.15vw,16px);border:1px solid rgba(255,255,255,.4);border-radius:clamp(19px,2vw,30px);background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.045));box-shadow:0 28px 100px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.35);backdrop-filter:blur(16px);isolation:isolate}
+.viewer-image-halo{position:absolute;z-index:-1;inset:-22px;border-radius:36px;background:linear-gradient(135deg,var(--photo-glow-a),var(--photo-glow-b),var(--photo-glow-c));filter:blur(34px);opacity:.58;animation:viewerGlow 6s ease-in-out infinite;transition:background .7s ease}
+.viewer-image-frame img{position:relative;z-index:1;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;image-orientation:from-image;border-radius:clamp(12px,1.2vw,20px);box-shadow:0 22px 65px rgba(0,0,0,.28);opacity:0;transition:opacity .35s ease}
+.lightbox.viewer-loaded .viewer-image-frame img{opacity:1}
+.viewer-loading{position:absolute;z-index:2;display:flex;align-items:center;gap:10px;color:#fff;font:750 .82rem var(--ui);text-shadow:0 2px 10px rgba(0,0,0,.25);animation:loadingTwinkle 1.8s ease-in-out infinite}
+.lightbox.viewer-loaded .viewer-loading{display:none}
+.viewer-figure figcaption{max-width:min(850px,86vw);min-height:0;color:rgba(255,255,255,.93);font:650 .82rem/1.5 var(--body);text-align:center;text-shadow:0 2px 15px rgba(0,0,0,.35);letter-spacing:.01em}
+.viewer-figure figcaption:empty{display:none}
+.lightbox-close,.lightbox-prev,.lightbox-next{position:relative;z-index:5;display:grid;place-items:center;width:54px;height:54px;border:1px solid rgba(255,255,255,.26);border-radius:50%;background:rgba(255,255,255,.105);backdrop-filter:blur(16px);color:#fff;box-shadow:0 8px 26px rgba(0,0,0,.14);transition:transform .25s,background .25s,border-color .25s,box-shadow .25s}
+.lightbox-close{position:absolute;top:clamp(18px,2vw,29px);right:clamp(18px,2vw,30px);font-size:2rem;line-height:1}
+.lightbox-close span{transform:translateY(-1px)}
+.lightbox-prev,.lightbox-next{font-size:2.15rem;line-height:1}
+.lightbox-close:hover,.lightbox-prev:hover,.lightbox-next:hover{transform:scale(1.08);background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.6);box-shadow:0 12px 32px rgba(0,0,0,.22)}
+.viewer-bottom{color:rgba(255,255,255,.56);font-size:.57rem;letter-spacing:.09em}.viewer-bottom b{color:rgba(255,255,255,.84);font-weight:800}.viewer-bottom kbd{padding:4px 7px;border:1px solid rgba(255,255,255,.2);border-radius:6px;background:rgba(255,255,255,.08);color:#fff;font:800 .55rem var(--ui)}
+
+@media(min-width:1100px){.hero{padding:64px 76px}.joy-marquee{margin-bottom:62px}.photo-card{border-radius:27px}.photo-card:hover{transform:translateY(-8px) scale(1.012)}.viewer-stage{grid-template-columns:72px minmax(0,1fr) 72px}.viewer-image-frame{height:min(78vh,960px)}}
+@media(max-width:900px){.hero-sticker-one{right:2%;top:20px}.hero-sticker-two{left:43%;bottom:16px}.viewer-stage{grid-template-columns:52px minmax(0,1fr) 52px;gap:12px}.viewer-image-frame{height:min(72vh,760px)}}
+@media(max-width:680px){
+  .hero{border-radius:26px;min-height:0;box-shadow:0 15px 38px rgba(92,69,95,.12);padding:22px 17px 25px}
+  .hero-sticker{display:none}.hero h1{font-size:clamp(2.8rem,12vw,3.8rem)}
+  .joy-marquee{margin:0 0 34px;padding:11px 0}.joy-marquee-track{gap:18px;font-size:.59rem;animation-duration:26s}
+  .quick-nav{margin-bottom:40px}.quick-nav a{border-radius:14px;padding:10px 12px}
+  .photo-card{animation:none;border-radius:17px}.photo-card:hover{transform:none}.photo-view-hint{display:none}
+  .title-sparkle{font-size:.62em}
+  .lightbox{padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(12px + env(safe-area-inset-bottom,0px));}
+  .viewer-topline{padding:3px 5px 0;font-size:.49rem;letter-spacing:.1em}.viewer-brand{gap:6px}.viewer-counter{padding:7px 9px;font-size:.53rem}
+  .viewer-stage{display:flex;position:relative;align-items:center;justify-content:center;gap:0;padding:10px 0;min-height:0}
+  .viewer-figure{width:100%;height:100%;gap:13px}.viewer-image-frame{width:100%;height:min(72dvh,760px);padding:6px;border-radius:19px}.viewer-image-frame img{max-width:100%;max-height:100%;border-radius:13px}
+  .viewer-image-halo{inset:-12px;filter:blur(22px);opacity:.66}.viewer-figure figcaption{max-width:90vw;font-size:.72rem;line-height:1.45}
+  .lightbox-prev,.lightbox-next{position:absolute;top:50%;transform:translateY(-50%);width:39px;height:39px;font-size:1.7rem;background:rgba(23,18,29,.34);border-color:rgba(255,255,255,.3)}
+  .lightbox-prev{left:5px}.lightbox-next{right:5px}.lightbox-prev:hover,.lightbox-next:hover{transform:translateY(-50%) scale(1.04)}
+  .lightbox-close{top:calc(10px + env(safe-area-inset-top,0px));right:10px;width:40px;height:40px;font-size:1.65rem}
+  .viewer-bottom{padding:0 6px 4px;font-size:.48rem;letter-spacing:.06em}.viewer-bottom kbd{font-size:.46rem}
+}
+@media(max-width:390px){.viewer-brand{font-size:.45rem}.viewer-stage{padding:7px 0}.viewer-image-frame{height:min(70dvh,680px)}}
+@media(prefers-reduced-motion:reduce){.joy-marquee-track{animation:none}.photo-card,.title-sparkle,.viewer-image-halo{animation:none!important}.hero{animation:none}}
+
+  
+
+/* FINAL PHOTO VIEWER FIT PATCH — keep every pixel of the source image visible. */
+.lightbox{
+  display:none;
+  position:fixed;
+  inset:0;
+  width:100vw;
+  height:100vh;
+  height:100dvh;
+  max-height:100dvh;
+  box-sizing:border-box;
+  overflow:hidden;
+  padding: max(14px, env(safe-area-inset-top, 0px)) clamp(12px, 2vw, 30px) max(14px, env(safe-area-inset-bottom, 0px));
+  align-items:stretch;
+  justify-content:stretch;
+  flex-direction:column;
+}
+.lightbox.open{
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  align-items:stretch;
+  min-height:0;
+}
+.viewer-topline{grid-row:1;min-height:34px;flex:none;padding-right:66px;}
+.viewer-stage{
+  grid-row:2;
+  display:grid;
+  grid-template-columns:clamp(40px,5vw,70px) minmax(0,1fr) clamp(40px,5vw,70px);
+  align-items:stretch;
+  justify-items:stretch;
+  gap:clamp(8px,1.6vw,22px);
+  width:100%;height:100%;min-width:0;min-height:0;
+  padding:clamp(7px,1.2vh,14px) 0;
+  flex:initial;
+}
+.viewer-figure{
+  grid-column:2;
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  align-items:center;justify-items:center;
+  width:100%;height:100%;max-width:1450px;max-height:100%;min-width:0;min-height:0;
+  gap:clamp(6px,1vh,12px);margin:0 auto;
+}
+.viewer-image-frame{
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;
+  overflow:hidden;padding:clamp(4px,.8vw,12px);
+}
+.viewer-image-frame img{
+  display:block;flex:0 1 auto;
+  width:auto!important;height:auto!important;
+  max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;object-position:center center!important;
+  image-orientation:from-image;
+  margin:auto;transform:none!important;
+  -webkit-user-drag:none;user-select:none;-webkit-touch-callout:none;
+}
+.viewer-figure figcaption{
+  width:min(900px,100%);max-width:100%;max-height:2.9em;min-height:0;
+  overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  text-overflow:ellipsis;padding:0 10px;
+}
+.viewer-bottom{grid-row:3;min-height:24px;}
+.lightbox-close{z-index:8;top:max(14px,env(safe-area-inset-top,0px));right:clamp(12px,2vw,30px);width:44px;height:44px;}
+.viewer-stage>.lightbox-prev{grid-column:1;grid-row:1;align-self:center;justify-self:center;}
+.viewer-stage>.lightbox-next{grid-column:3;grid-row:1;align-self:center;justify-self:center;}
+.viewer-image-frame,.viewer-figure,.viewer-stage{box-sizing:border-box;}
+
+@media (max-width:900px){
+  .lightbox{padding-left:12px;padding-right:12px;}
+  .viewer-stage{grid-template-columns:44px minmax(0,1fr) 44px;gap:7px;}
+  .viewer-image-frame{padding:5px;border-radius:18px;}
+}
+@media (max-width:680px){
+  .lightbox{
+    padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(9px + env(safe-area-inset-bottom,0px));
+    grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  .viewer-topline{min-height:33px;padding:2px 54px 0 3px;}
+  .viewer-stage{
+    display:block;position:relative;width:100%;height:100%;min-height:0;
+    padding:7px 0;overflow:hidden;
+  }
+  .viewer-figure{
+    display:grid;grid-template-rows:minmax(0,1fr) auto;
+    width:100%;height:100%;min-height:0;max-height:100%;gap:8px;
+  }
+  .viewer-image-frame{
+    width:100%;height:100%;min-height:0;max-height:100%;
+    padding:4px;border-radius:16px;
+  }
+  .viewer-image-frame img{
+    max-width:100%!important;max-height:100%!important;
+    width:auto!important;height:auto!important;
+    object-fit:contain!important;
+  }
+  .viewer-figure figcaption{max-width:94vw;max-height:2.8em;font-size:.68rem;line-height:1.4;}
+  .viewer-stage>.lightbox-prev,.viewer-stage>.lightbox-next{
+    position:absolute;z-index:7;top:50%;transform:translateY(-50%);
+    width:38px;height:38px;margin:0;background:rgba(25,19,32,.42);
+    border:1px solid rgba(255,255,255,.38);backdrop-filter:blur(12px);
+  }
+  .viewer-stage>.lightbox-prev{left:7px;}
+  .viewer-stage>.lightbox-next{right:7px;}
+  .viewer-stage>.lightbox-prev:hover,.viewer-stage>.lightbox-next:hover{transform:translateY(-50%) scale(1.04);}
+  .lightbox-close{top:calc(7px + env(safe-area-inset-top,0px));right:8px;width:38px;height:38px;}
+  .viewer-bottom{min-height:18px;font-size:.44rem;padding:0 3px 2px;}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .lightbox{padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:max(6px,env(safe-area-inset-bottom,0px));}
+  .viewer-topline{min-height:25px;font-size:.48rem;}
+  .viewer-stage{padding:3px 0;}
+  .viewer-figure{gap:3px;}
+  .viewer-image-frame{padding:3px;}
+  .viewer-figure figcaption{font-size:.57rem;max-height:1.5em;-webkit-line-clamp:1;}
+  .viewer-bottom{min-height:14px;font-size:.4rem;}
+  .lightbox-close{width:34px;height:34px;top:5px;right:8px;}
+}
+/* Discourage casual image grabbing (does not conceal URLs from browser developer tools). */
+img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;}
+.photo-card,.photo-media,.viewer-image-frame{-webkit-touch-callout:none;}
+
   </style>
 </head>
 <body>
@@ -94,14 +302,14 @@ main{padding:35px 0 82px}
   </header>
 
   <main class="container">
-    <section class="hero" id="home"><span class="hero-aura" aria-hidden="true"></span>
+    <section class="hero" id="home"><span class="hero-aura" aria-hidden="true"></span><span class="hero-sticker hero-sticker-one">📸 <b>little moments</b></span><span class="hero-sticker hero-sticker-two">🌷 <b>collecting joy</b></span>
       <div class="hero-copy">
-        <div class="eyebrow">A little hello from my world</div>
+        <div class="eyebrow">✨ A little hello from my world</div>
         <h1 id="heroName">Aranya <em>Gupta</em></h1>
         <div class="hero-location" id="heroLocation"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="heroLocationText">Jammu, India</span></div>
         <p class="hero-line" id="heroTagline">“Creating memories, collecting moments, and spreading positive vibes.”</p>
         <p class="hero-tags" id="heroPersonality">Dreamer · Believer · Creator</p>
-        <div class="hero-actions"><a class="button-primary" href="#gallery">Explore my world <span>↗</span></a><a class="button-soft" href="#about">A little about me</a></div>
+        <div class="hero-actions"><a class="button-primary" href="#gallery"><span aria-hidden="true">📸</span> Explore my world <span>↗</span></a><a class="button-soft" href="#about"><span aria-hidden="true">🌷</span> A little about me</a></div>
       </div>
       <div class="hero-visual">
         <div class="portrait-frame" id="portraitFrame"><div class="portrait-placeholder"><div><strong>A.</strong><span>a little piece of me</span></div></div><img id="heroPortrait" alt="Aranya Gupta portrait" hidden></div>
@@ -109,10 +317,17 @@ main{padding:35px 0 82px}
       </div>
     </section>
 
-    <nav class="quick-nav" aria-label="Explore portfolio"><a href="#gallery"><span class="q-icon">▦</span> Photo diary</a><a href="#featured"><span class="q-icon">✦</span> Featured moments</a><a href="#social"><span class="q-icon">◎</span> Social world</a><a href="#about"><span class="q-icon">♡</span> About Aranya</a></nav>
+    <div class="joy-marquee reveal" aria-label="Little moments, lovely memories">
+      <div class="joy-marquee-track">
+        <span>📸 little moments</span><i>✦</i><span>🌷 lots of memories</span><i>✧</i><span>☀️ everyday magic</span><i>✦</i><span>💌 made with love</span><i>✧</i><span>🌈 good things only</span><i>✦</i>
+        <span aria-hidden="true">📸 little moments</span><i aria-hidden="true">✦</i><span aria-hidden="true">🌷 lots of memories</span><i aria-hidden="true">✧</i><span aria-hidden="true">☀️ everyday magic</span><i aria-hidden="true">✦</i><span aria-hidden="true">💌 made with love</span><i aria-hidden="true">✧</i><span aria-hidden="true">🌈 good things only</span><i aria-hidden="true">✦</i>
+      </div>
+    </div>
+
+    <nav class="quick-nav" aria-label="Explore portfolio"><a href="#gallery"><span class="q-icon">📸</span> Photo diary</a><a href="#featured"><span class="q-icon">✨</span> Featured moments</a><a href="#social"><span class="q-icon">💌</span> Social world</a><a href="#about"><span class="q-icon">🌷</span> About Aranya</a></nav>
 
     <section class="section gallery-section" id="gallery">
-      <div class="section-head"><div><span class="section-label">Little pieces of time</span><h2 class="section-title">The photo diary.</h2><p class="section-copy">Places, people, colours and moments worth keeping.</p></div><span class="gallery-count" id="photoCount">Loading memories…</span></div>
+      <div class="section-head"><div><span class="section-label">Little pieces of time</span><h2 class="section-title">The photo diary. <span class="title-sparkle" aria-hidden="true">✨</span></h2><p class="section-copy">Places, people, colours and moments worth keeping.</p></div><span class="gallery-count" id="photoCount">Loading memories…</span></div>
       <div class="gallery-toolbar"><div class="filter-row" id="galleryFilters" aria-label="Filter photos"><button class="filter-chip active" type="button" data-category="all">All moments</button></div></div>
       <div id="galleryGrid" class="gallery" aria-live="polite"><div class="gallery-empty">Your little gallery is getting ready…</div></div>
       <div class="load-more-wrap"><button class="load-more" id="loadMore" type="button" hidden>Load more memories <span aria-hidden="true">↓</span></button><span class="load-note" id="loadNote" aria-live="polite"></span></div>
@@ -124,22 +339,32 @@ main{padding:35px 0 82px}
     <div class="lower-grid">
       <section class="panel about-panel" id="about">
         <div class="about-art">be your<br>own magic</div>
-        <div class="about-copy"><span class="section-label">The person behind the pictures</span><h2 class="section-title">A little about me.</h2><p id="aboutIntro">I believe the loveliest things in life are often the simplest — a beautiful view, a familiar smile, a spontaneous adventure, and memories that stay with us. This is my little corner of the internet, where I collect moments and share pieces of my world.</p><p id="aboutBio">A dreamer, a believer, and always a creator at heart. Welcome to my space.</p><div class="about-signature" id="aboutSignature">with love, Aranya</div></div>
+        <div class="about-copy"><span class="section-label">The person behind the pictures</span><h2 class="section-title">A little about me. <span class="title-sparkle" aria-hidden="true">🌼</span></h2><p id="aboutIntro">I believe the loveliest things in life are often the simplest — a beautiful view, a familiar smile, a spontaneous adventure, and memories that stay with us. This is my little corner of the internet, where I collect moments and share pieces of my world.</p><p id="aboutBio">A dreamer, a believer, and always a creator at heart. Welcome to my space.</p><div class="about-signature" id="aboutSignature">with love, Aranya</div></div>
       </section>
       <section class="panel social-panel" id="social">
-        <div class="section-head"><div><span class="section-label">Let's stay connected</span><h2 class="section-title">My social world.</h2><p class="section-copy">Little windows into my world.</p></div></div>
+        <div class="section-head"><div><span class="section-label">Let's stay connected</span><h2 class="section-title">My social world. <span class="title-sparkle" aria-hidden="true">💌</span></h2><p class="section-copy">Little windows into my world.</p></div></div>
         <div class="social-grid" id="socialGrid"><div class="empty-note">My social corners will appear here soon. ♡</div></div>
       </section>
     </div>
 
-    <section class="contact-section" id="contact"><div class="contact-box"><span class="section-label">A note, a hello, a new connection</span><h2 class="section-title">The world feels smaller when we connect.</h2><p id="contactText">Thank you for stopping by my little corner. Find me on my socials or send a hello — I would love to hear from you.</p><div class="contact-links" id="contactLinks"><a class="contact-pill" href="#social">Find me on social media ↗</a></div></div></section>
+    <section class="contact-section" id="contact"><div class="contact-box"><span class="section-label">A note, a hello, a new connection</span><h2 class="section-title">The world feels smaller when we connect. <span class="title-sparkle" aria-hidden="true">💖</span></h2><p id="contactText">Thank you for stopping by my little corner. Find me on my socials or send a hello — I would love to hear from you.</p><div class="contact-links" id="contactLinks"><a class="contact-pill" href="#social">Find me on social media ↗</a></div></div></section>
   </main>
 
   <footer class="footer"><div class="container footer-inner"><span class="footer-mark" id="footerName">Aranya Gupta ✿</span><span>Made with a little love and lots of daydreams.</span><span>© <span id="year"></span> Aranya Gupta</span></div></footer>
 </div>
 
 <nav class="mobile-dock" aria-label="Quick navigation"><a class="active" href="#home"><span>⌂</span><span>Home</span></a><a href="#gallery"><span>▦</span><span>Explore</span></a><a href="#social"><span>◎</span><span>Social</span></a><a href="#about"><span>♡</span><span>About</span></a></nav>
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer"><button class="lightbox-close" id="lightboxClose" aria-label="Close image viewer">×</button><button class="lightbox-prev" id="lightboxPrev" aria-label="Previous image">‹</button><figure><img id="lightboxImage" alt=""><figcaption id="lightboxCaption"></figcaption></figure><button class="lightbox-next" id="lightboxNext" aria-label="Next image">›</button></div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="viewer-backdrop" aria-hidden="true"></div><div class="viewer-color-wash" aria-hidden="true"></div><div class="viewer-vignette" aria-hidden="true"></div>
+  <div class="viewer-topline"><span class="viewer-brand"><span>✦</span> ARANYA'S PHOTO DIARY</span><span class="viewer-counter" id="lightboxCounter">01 / 01</span></div>
+  <button class="lightbox-close" id="lightboxClose" aria-label="Close image viewer"><span aria-hidden="true">×</span></button>
+  <div class="viewer-stage">
+    <button class="lightbox-prev" id="lightboxPrev" aria-label="Previous image"><span aria-hidden="true">‹</span></button>
+    <figure class="viewer-figure"><div class="viewer-image-frame"><div class="viewer-image-halo" aria-hidden="true"></div><img id="lightboxImage" alt=""><div class="viewer-loading" id="viewerLoading" aria-live="polite">✨ Opening this little memory…</div></div><figcaption id="lightboxCaption"></figcaption></figure>
+    <button class="lightbox-next" id="lightboxNext" aria-label="Next image"><span aria-hidden="true">›</span></button>
+  </div>
+  <div class="viewer-bottom"><span>← → <b>Explore memories</b></span><span><kbd>ESC</kbd> to close</span></div>
+</div>
 
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
@@ -373,7 +598,7 @@ main{padding:35px 0 82px}
     const hasMeta=Boolean(meta.title||meta.description||meta.category);
     const caption=hasMeta?`<div class="photo-caption"><div class="photo-caption-copy">${meta.title?`<strong>${escapeHTML(meta.title)}</strong>`:''}${meta.description?`<p>${escapeHTML(meta.description)}</p>`:''}</div>${meta.category?`<span class="photo-category">${escapeHTML(meta.category)}</span>`:''}<span class="photo-open-icon" aria-hidden="true">↗</span></div>`:'';
     return `<article class="photo-card reveal" tabindex="0" role="button" aria-label="Open ${escapeHTML(meta.title||'photo')}" data-photo-id="${escapeHTML(photo.id)}" data-photo-index="${index}" style="--reveal-delay:${Math.min(index%12,8)*45}ms">
-      <div class="photo-media"><div class="photo-shimmer"></div><img alt="${escapeHTML(alt)}" loading="lazy" decoding="async"><div class="photo-fallback">Image unavailable<br><small>This image could not be retrieved.</small></div></div>${caption}
+      <div class="photo-media"><div class="photo-shimmer"></div><img alt="${escapeHTML(alt)}" loading="lazy" decoding="async"><span class="photo-view-hint" aria-hidden="true">✦ Open memory</span><div class="photo-fallback">Image unavailable<br><small>This image could not be retrieved.</small></div></div>${caption}
     </article>`;
   }
   function renderPhotos() {
@@ -490,22 +715,103 @@ main{padding:35px 0 82px}
     }
   }
 
-  function openLightbox(id) {
-    const index=visiblePhotos.findIndex(photo=>photo.id===id);
-    if(index<0)return;
-    lightboxIndex=index;updateLightbox();$('#lightbox').classList.add('open');document.body.classList.add('modal-open');$('#lightboxClose').focus();
+  const viewerPaletteCache = new Map();
+  function rgbToHue(r,g,b){
+    r/=255;g/=255;b/=255;const max=Math.max(r,g,b),min=Math.min(r,g,b),delta=max-min;let h=0;
+    if(delta){if(max===r)h=((g-b)/delta)%6;else if(max===g)h=(b-r)/delta+2;else h=(r-g)/delta+4;h*=60;}
+    return (h+360)%360;
   }
-  async function updateLightbox() {
+  function hslToRgb(h,s,l){
+    h=((h%360)+360)%360; s=Math.max(0,Math.min(1,s)); l=Math.max(0,Math.min(1,l));
+    const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let r=0,g=0,b=0;
+    if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}
+    return {r:Math.round((r+m)*255),g:Math.round((g+m)*255),b:Math.round((b+m)*255)};
+  }
+  function applyViewerPalette(colors){
+    if(!colors||!colors.length)return;
+    const viewer=$('#lightbox');
+    const first=colors[0],second=colors[1]||hslToRgb((rgbToHue(first.r,first.g,first.b)+42)%360,.48,.62);
+    const third=colors[2]||hslToRgb((rgbToHue(second.r,second.g,second.b)+45)%360,.38,.55);
+    viewer.style.setProperty('--photo-glow-a',`rgb(${first.r} ${first.g} ${first.b} / .76)`);
+    viewer.style.setProperty('--photo-glow-b',`rgb(${second.r} ${second.g} ${second.b} / .68)`);
+    viewer.style.setProperty('--photo-glow-c',`rgb(${third.r} ${third.g} ${third.b} / .42)`);
+  }
+  function sampleViewerPalette(url){
+    if(!url)return;
+    if(viewerPaletteCache.has(url)){applyViewerPalette(viewerPaletteCache.get(url));return;}
+    // The visible image remains independent of CORS. If canvas sampling is blocked,
+    // the large blurred copy behind it still gives a faithful photo-coloured backdrop.
+    const probe=new Image();probe.crossOrigin='anonymous';
+    probe.onload=()=>{
+      try{
+        const canvas=document.createElement('canvas'),size=40;canvas.width=size;canvas.height=size;
+        const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)throw new Error('Canvas unavailable');
+        context.drawImage(probe,0,0,size,size);
+        const pixels=context.getImageData(0,0,size,size).data,buckets=Array.from({length:12},()=>({r:0,g:0,b:0,count:0,weight:0}));
+        let overall={r:0,g:0,b:0,count:0};
+        for(let i=0;i<pixels.length;i+=16){
+          const a=pixels[i+3]/255;if(a<.35)continue;
+          const r=pixels[i],g=pixels[i+1],b=pixels[i+2],max=Math.max(r,g,b),min=Math.min(r,g,b),sat=max?((max-min)/max):0;
+          overall.r+=r;overall.g+=g;overall.b+=b;overall.count++;
+          if(sat<.12||max<35||max>250)continue;
+          const bucket=buckets[Math.floor(rgbToHue(r,g,b)/30)%12],weight=.65+sat;
+          bucket.r+=r*weight;bucket.g+=g*weight;bucket.b+=b*weight;bucket.weight+=weight;bucket.count++;
+        }
+        const ranked=buckets.filter(bucket=>bucket.count>1).sort((a,b)=>b.count-a.count);
+        let colors=ranked.slice(0,3).map(bucket=>({r:Math.round(bucket.r/bucket.weight),g:Math.round(bucket.g/bucket.weight),b:Math.round(bucket.b/bucket.weight)}));
+        if(!colors.length&&overall.count)colors=[{r:Math.round(overall.r/overall.count),g:Math.round(overall.g/overall.count),b:Math.round(overall.b/overall.count)}];
+        if(colors.length){viewerPaletteCache.set(url,colors);applyViewerPalette(colors);}else viewerPaletteCache.set(url,null);
+      }catch(error){viewerPaletteCache.set(url,null);}
+    };
+    probe.onerror=()=>viewerPaletteCache.set(url,null);
+    probe.src=url;
+  }
+  function setViewerBackdrop(url){
+    const safe=url.replace(/"/g,'%22').replace(/[\n\r]/g,'');
+    $('#lightbox').style.setProperty('--viewer-image',`url("${safe}")`);
+  }
+  function openLightbox(id){
+    const index=visiblePhotos.findIndex(photo=>photo.id===id);if(index<0)return;
+    lightboxIndex=index;
+    const viewer=$('#lightbox');viewer.style.setProperty('--photo-glow-a','rgb(244 170 178 / .62)');viewer.style.setProperty('--photo-glow-b','rgb(164 146 226 / .56)');viewer.style.setProperty('--photo-glow-c','rgb(138 199 189 / .34)');
+    viewer.classList.add('open');document.body.classList.add('modal-open');updateLightbox();$('#lightboxClose').focus();
+  }
+  async function updateLightbox(){
     const photo=visiblePhotos[lightboxIndex];if(!photo)return;
-    const image=$('#lightboxImage'),caption=$('#lightboxCaption'),meta=photoMetadata(photo);
-    image.alt=firstValue(meta.title,meta.description,'Portfolio photograph');image.removeAttribute('src');caption.textContent=[meta.title,meta.description,meta.category].filter(Boolean).join(' — ');
-    const urls=await resolveItemImages(photo);if(visiblePhotos[lightboxIndex]?.id!==photo.id||!urls.length)return;
+    const image=$('#lightboxImage'),caption=$('#lightboxCaption'),meta=photoMetadata(photo),loading=$('#viewerLoading'),viewer=$('#lightbox');
+    viewer.classList.remove('viewer-loaded');loading.textContent='✨ Opening this little memory…';loading.hidden=false;
+    image.onload=null;image.onerror=null;image.removeAttribute('src');image.alt=firstValue(meta.title,meta.description,meta.category,'Portfolio photograph');
+    caption.textContent=[meta.title,meta.description,meta.category].filter(Boolean).join('  ·  ');
+    $('#lightboxCounter').textContent=`${String(lightboxIndex+1).padStart(2,'0')} / ${String(visiblePhotos.length).padStart(2,'0')}`;
+    const urls=await resolveItemImages(photo);
+    if(visiblePhotos[lightboxIndex]?.id!==photo.id)return;
+    if(!urls.length){loading.textContent='This memory could not be loaded right now.';return;}
     let index=0;
-    const tryNext=()=>{if(index>=urls.length){caption.textContent=[meta.title,meta.description,'Image could not be loaded'].filter(Boolean).join(' — ');return;}image.src=urls[index++];};
-    image.onerror=tryNext;tryNext();
+    const tryNext=()=>{
+      if(index>=urls.length){loading.textContent='This memory could not be loaded right now.';return;}
+      const url=urls[index++];setViewerBackdrop(url);image.src=url;
+    };
+    image.onload=()=>{
+      if(visiblePhotos[lightboxIndex]?.id!==photo.id)return;
+      viewer.classList.add('viewer-loaded');loading.hidden=true;sampleViewerPalette(image.currentSrc||image.src);
+    };
+    image.onerror=tryNext;
+    tryNext();
   }
-  function closeLightbox(){ $('#lightbox').classList.remove('open');document.body.classList.remove('modal-open'); }
+  function closeLightbox(){
+    const viewer=$('#lightbox');viewer.classList.remove('open','viewer-loaded');document.body.classList.remove('modal-open');
+    $('#lightboxImage').removeAttribute('src');$('#lightbox').style.removeProperty('--viewer-image');
+  }
   function moveLightbox(step){if(!visiblePhotos.length)return;lightboxIndex=(lightboxIndex+step+visiblePhotos.length)%visiblePhotos.length;updateLightbox();}
+  let viewerTouchStart=null;
+  $('.viewer-stage').addEventListener('touchstart',event=>{
+    if(event.touches.length!==1)return;const touch=event.touches[0];viewerTouchStart={x:touch.clientX,y:touch.clientY};
+  },{passive:true});
+  $('.viewer-stage').addEventListener('touchend',event=>{
+    if(!viewerTouchStart||!event.changedTouches.length)return;const touch=event.changedTouches[0];
+    const dx=touch.clientX-viewerTouchStart.x,dy=touch.clientY-viewerTouchStart.y;viewerTouchStart=null;
+    if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.2)moveLightbox(dx<0?1:-1);
+  },{passive:true});
   $('#lightboxClose').addEventListener('click',closeLightbox);
   $('#lightboxPrev').addEventListener('click',()=>moveLightbox(-1));
   $('#lightboxNext').addEventListener('click',()=>moveLightbox(1));
@@ -607,6 +913,33 @@ main{padding:35px 0 82px}
       $('#galleryGrid').innerHTML='<div class="gallery-empty">The photo diary could not start. Please check the Firebase configuration.</div>';
     }
   }
+
+
+
+  // Disable native context menus and drag-out behaviour for casual image saving.
+  // Browser DevTools / Network panels can still reveal any image requested by the page.
+  document.addEventListener('contextmenu',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    return false;
+  },true);
+  document.addEventListener('dragstart',event=>{
+    if(event.target instanceof Element && event.target.closest('img,.photo-card,.viewer-image-frame')){
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },true);
+  document.querySelectorAll('img').forEach(image=>{image.draggable=false;image.setAttribute('draggable','false');});
+  const imageObserver=new MutationObserver(records=>{
+    for(const record of records){
+      for(const node of record.addedNodes){
+        if(node.nodeType!==1)continue;
+        if(node.matches?.('img')){node.draggable=false;node.setAttribute('draggable','false');}
+        node.querySelectorAll?.('img').forEach(image=>{image.draggable=false;image.setAttribute('draggable','false');});
+      }
+    }
+  });
+  imageObserver.observe(document.documentElement,{childList:true,subtree:true});
 
 </script>
 </body>
